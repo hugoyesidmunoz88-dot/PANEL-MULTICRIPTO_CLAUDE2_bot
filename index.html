@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MULTICRIPTO_CLAUDE2_BOT · Panel del bot</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --fondo: #f3f5f4;
+    --papel: #ffffff;
+    --tinta: #16211f;
+    --suave: #5b6a66;
+    --linea: #d9dfdd;
+    --gana: #0f7a5c;
+    --gana-fondo: #d9f0e7;
+    --pierde: #b3362f;
+    --pierde-fondo: #f6dcd9;
+    --aviso: #8a5a00;
+    --aviso-fondo: #fbefd2;
+    --marca: #16211f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #10161a;
+      --papel: #182126;
+      --tinta: #e6eeeb;
+      --suave: #93a39e;
+      --linea: #2b3a40;
+      --gana: #4fd1a1;
+      --gana-fondo: #17382f;
+      --pierde: #ff8a80;
+      --pierde-fondo: #432523;
+      --aviso: #f0c36a;
+      --aviso-fondo: #3d3015;
+      --marca: #e6eeeb;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--tinta);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .envoltura { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1, h2 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  h2 { font-size: 1.15rem; margin: 32px 0 12px; }
+  .suave { color: var(--suave); }
+  .num { font-variant-numeric: tabular-nums; }
+
+
+  /* tema elegido a mano con el boton (si no, se sigue el del sistema) */
+  :root[data-tema="claro"] {
+    --fondo: #f3f5f4; --papel: #ffffff; --tinta: #16211f; --suave: #5b6a66; --linea: #d9dfdd;
+    --gana: #0f7a5c; --gana-fondo: #d9f0e7; --pierde: #b3362f; --pierde-fondo: #f6dcd9;
+    --aviso: #8a5a00; --aviso-fondo: #fbefd2; --marca: #16211f;
+  }
+  :root[data-tema="oscuro"] {
+    --fondo: #10161a; --papel: #182126; --tinta: #e6eeeb; --suave: #93a39e; --linea: #2b3a40;
+    --gana: #4fd1a1; --gana-fondo: #17382f; --pierde: #ff8a80; --pierde-fondo: #432523;
+    --aviso: #f0c36a; --aviso-fondo: #3d3015; --marca: #e6eeeb;
+  }
+  .btn-tema { font: inherit; font-size: 0.82rem; padding: 6px 10px; border: 1px solid var(--linea);
+              border-radius: 8px; background: var(--fondo); color: var(--tinta); cursor: pointer; }
+  .btn-tema:focus-visible { outline: 2px solid var(--gana); outline-offset: 2px; }
+
+  /* grafico interactivo */
+  .gv-fila { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 10px; }
+  .gv-fila .rotulo { font-size: 0.82rem; color: var(--suave); }
+  .gv-grafico { width: 100%; height: 420px; border: 1px solid var(--linea); border-radius: 10px; background: var(--papel); overflow: hidden; }
+  @media (max-width: 560px) { .gv-grafico { height: 340px; } }
+  .gv-scroll { overflow-x: auto; margin-top: 12px; }
+  .gv-tabla { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
+  .gv-tabla th, .gv-tabla td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--linea); }
+  .gv-tabla thead th { color: var(--suave); font-weight: 600; font-size: 0.8rem; }
+  .gv-tabla tbody th { font-weight: 700; }
+  .gv-ayuda { font-size: 0.82rem; color: var(--suave); margin: 10px 0 0; }
+
+  [hidden] { display: none !important; }
+  /* pestanas */
+  .barra-pestanas { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                    background: var(--fondo); padding: 8px 0; margin: 0 0 12px; border-bottom: 1px solid var(--linea); }
+  .pestanas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .pestanas::-webkit-scrollbar { display: none; }
+  .pestanas button { font: inherit; font-size: 0.92rem; padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; background: transparent;
+                     color: var(--suave); cursor: pointer; white-space: nowrap; }
+  .pestanas button[aria-selected="true"] { background: var(--papel); color: var(--tinta); border-color: var(--linea); font-weight: 650; }
+  .pestanas button:focus-visible, .enlace-boton:focus-visible { outline: 2px solid var(--gana); outline-offset: 2px; }
+  .cuenta { display: inline-block; min-width: 1.4em; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--marca); color: var(--papel);
+            font-size: 0.78rem; font-weight: 700; text-align: center; }
+  .cuenta:empty { display: none; }
+  .barra-pestanas .btn-tema { position: static; flex: none; }
+  .enlace-boton { font: inherit; font-size: 0.88rem; border: 0; background: transparent; color: var(--gana); cursor: pointer; padding: 4px 0; text-decoration: underline; }
+  .acciones-sig { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 560px) { .barra-pestanas .btn-tema { font-size: 0.75rem; padding: 6px 8px; } }
+
+  /* senales desplegables */
+  details.senal > summary { list-style: none; cursor: pointer; }
+  details.senal > summary::-webkit-details-marker { display: none; }
+  details.senal > summary:focus-visible { outline: 2px solid var(--gana); outline-offset: 4px; border-radius: 6px; }
+  .chev { display: inline-block; margin-right: 8px; color: var(--suave); transition: transform 0.15s; }
+  details.senal[open] .chev { transform: rotate(90deg); }
+  .senal-linea { margin-top: 6px; font-size: 0.86rem; color: var(--suave); }
+  details.senal[open] > .senal-cuerpo { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linea); }
+  #activas { display: grid; gap: 12px; }
+  /* lista resumida de la pestana principal */
+  .mini { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; text-align: left; font: inherit; color: var(--tinta); cursor: pointer;
+          background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
+  .mini:hover { border-color: var(--suave); }
+  .mini:focus-visible { outline: 2px solid var(--gana); outline-offset: 2px; }
+  .mini .m-sub { grid-column: 1 / -1; font-size: 0.84rem; color: var(--suave); }
+  .mini .m-r { text-align: right; font-weight: 700; }
+  /* manual */
+  .manual { max-width: 760px; }
+  .manual > p.intro { margin: 0 0 12px; color: var(--suave); }
+  .manual details { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 0 16px; margin: 0 0 10px; }
+  .manual summary { cursor: pointer; font-weight: 650; padding: 12px 0; }
+  .manual summary:focus-visible { outline: 2px solid var(--gana); outline-offset: 2px; }
+  .manual details[open] summary { border-bottom: 1px solid var(--linea); margin-bottom: 10px; }
+  .manual details > :last-child { margin-bottom: 14px; }
+  .manual p, .manual li { font-size: 0.93rem; }
+  .manual ol, .manual ul { padding-left: 22px; margin: 8px 0; }
+  .manual li { margin: 5px 0; }
+  .manual dt { font-weight: 650; margin-top: 8px; }
+  .manual dd { margin: 2px 0 0 0; color: var(--suave); font-size: 0.9rem; }
+  .manual .ojo { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; }
+
+  /* aviso de datos viejos o de error */
+  .banner { display: none; margin: 0 0 16px; padding: 12px 14px; border-radius: 8px;
+            background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
+  .banner.visible { display: block; }
+
+  /* encabezado: regimen de BTC */
+  .cabecera { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 20px; }
+  .cabecera-fila { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-end; justify-content: space-between; }
+  .regimen { font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 750; letter-spacing: -0.02em; line-height: 1; }
+  .regimen small { display: block; font-size: 0.9rem; font-weight: 500; letter-spacing: 0; color: var(--suave); margin-bottom: 6px; }
+  .reg-ALCISTA { color: var(--gana); }
+  .reg-BAJISTA { color: var(--pierde); }
+  .reg-NEUTRAL { color: var(--suave); }
+  .datos-btc { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 24px; font-size: 0.95rem; }
+  .datos-btc dt { color: var(--suave); font-size: 0.82rem; }
+  .datos-btc dd { margin: 0; font-weight: 600; }
+  .texto-regimen { margin: 14px 0 0; color: var(--suave); font-size: 0.92rem; white-space: pre-line; }
+  .tiempos { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--linea); font-size: 0.88rem; color: var(--suave); }
+
+  /* senales abiertas */
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .senal { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 16px; }
+  .senal-tope { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .moneda { font-size: 1.25rem; font-weight: 700; }
+  .lado { display: inline-block; margin-left: 8px; padding: 2px 8px; border: 1.5px solid var(--marca);
+          border-radius: 999px; font-size: 0.78rem; font-weight: 700; vertical-align: 2px; }
+  .r-actual { text-align: right; font-size: 1.6rem; font-weight: 750; line-height: 1; }
+  .r-actual small { display: block; font-size: 0.72rem; font-weight: 500; color: var(--suave); margin-top: 4px; }
+  .gana { color: var(--gana); }
+  .pierde { color: var(--pierde); }
+
+  /* barra stop - entrada - objetivo */
+  .barra { position: relative; height: 12px; margin: 22px 0 8px; border-radius: 6px; overflow: visible;
+           background: var(--linea); }
+  .zona { position: absolute; top: 0; bottom: 0; }
+  .zona.mal { background: var(--pierde-fondo); }
+  .zona.bien { background: var(--gana-fondo); }
+  .marca { position: absolute; top: -5px; width: 2px; height: 22px; background: var(--tinta); transform: translateX(-1px); }
+  .marca.entrada { opacity: .45; }
+  .marca.precio { width: 4px; transform: translateX(-2px); border-radius: 2px; top: -7px; height: 26px; }
+  .marca.precio.gana { background: var(--gana); }
+  .marca.precio.pierde { background: var(--pierde); }
+  .marca.tp { background: var(--gana); opacity: .85; }
+  .marca.tp span { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 0.7rem; font-weight: 700; color: var(--gana); }
+  .marca.tp.lograda { opacity: 1; width: 3px; }
+  .zona.apagada { opacity: .4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { padding: 2px 8px; border: 1px solid var(--linea); border-radius: 999px; font-size: 0.76rem; color: var(--suave); white-space: nowrap; }
+  .chip.ok { border-color: var(--gana); color: var(--gana); font-weight: 600; }
+  .chip.mal { border-color: var(--pierde); color: var(--pierde); }
+  .nombre-bot { margin: 0 0 4px; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.04em; color: var(--tinta); }
+  .version { margin: 0 0 12px; font-size: 0.82rem; font-weight: 600; color: var(--suave); }
+  .version b { padding: 2px 8px; margin-right: 6px; border-radius: 999px; background: var(--marca); color: var(--papel); }
+  .conmutador.tabs { flex-wrap: wrap; }
+  .g-moneda svg { display: block; max-width: 100%; }
+  .g-moneda g.op { cursor: pointer; }
+  .g-moneda g.op .niveles, .g-moneda g.op .halo { display: none; }
+  .g-moneda g.op.sel .niveles, .g-moneda g.op.sel .halo { display: inline; }
+  .g-moneda svg.hay-sel g.op:not(.sel) { opacity: .15; }
+  .g-moneda { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 8px; }
+  .g-info { min-height: 2.8em; margin: 8px 0 0; font-size: 0.88rem; color: var(--tinta); }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 4px 0 0; font-size: 0.78rem; color: var(--suave); }
+  tr.fila-op[data-op] { cursor: pointer; }
+  tr.fila-liq td { background: var(--pierde-fondo); }
+  tr.fila-sel td { background: var(--aviso-fondo); }
+  td small.sub { display: block; font-size: 0.72rem; font-weight: 400; color: var(--suave); }
+  details.ayuda { margin: 0 0 12px; }
+  details.ayuda summary { cursor: pointer; font-weight: 600; color: var(--tinta); }
+  details.ayuda ul { margin: 8px 0 0; padding-left: 20px; }
+  details.ayuda li { margin: 4px 0; }
+  .etiquetas { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--suave); }
+  .etiquetas b { display: block; color: var(--tinta); font-weight: 600; font-size: 0.9rem; }
+  .etiquetas div:last-child { text-align: right; }
+  .detalle { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linea); display: grid;
+             grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 0.85rem; }
+  .detalle span { color: var(--suave); }
+
+  /* grafico de cada senal */
+  #activas { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .senal-cuerpo { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 4px; }
+  @media (min-width: 860px) {
+    .senal-cuerpo { grid-template-columns: 290px 1fr; gap: 24px; align-items: start; }
+  }
+  .grafico { min-width: 0; }
+  .grafico svg { display: block; }
+  .g-txt { font-size: 11px; fill: var(--suave); }
+  .g-txt.fuerte { fill: var(--tinta); font-weight: 600; }
+  .sin-grafico { margin: 0; padding: 14px; border: 1px dashed var(--linea); border-radius: 8px; color: var(--suave); font-size: 0.88rem; }
+  .encabezado-seccion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 32px 0 12px; }
+  .encabezado-seccion h2 { margin: 0; }
+  .conmutador { display: inline-flex; border: 1px solid var(--linea); border-radius: 8px; overflow: hidden; }
+  .conmutador button { font: inherit; font-size: 0.85rem; padding: 6px 12px; border: 0; background: var(--papel); color: var(--suave); cursor: pointer; }
+  .conmutador button[aria-pressed="true"] { background: var(--marca); color: var(--papel); font-weight: 600; }
+  .conmutador button:focus-visible { outline: 2px solid var(--gana); outline-offset: -2px; }
+
+  /* simulador */
+  .simulador { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 16px; margin-top: 24px; }
+  .simulador h2 { margin: 0 0 4px; font-size: 1.05rem; }
+  .simulador p { margin: 0 0 12px; font-size: 0.85rem; color: var(--suave); }
+  .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .campo label { display: block; font-size: 0.82rem; color: var(--suave); margin-bottom: 4px; }
+  .campo input { width: 100%; font: inherit; font-size: 1rem; padding: 9px 10px; border: 1px solid var(--linea); border-radius: 8px;
+                 background: var(--fondo); color: var(--tinta); font-variant-numeric: tabular-nums; }
+  .campo input:focus-visible { outline: 2px solid var(--gana); outline-offset: 1px; }
+  .campo input[aria-invalid="true"] { border-color: var(--pierde); }
+  .campo small { display: block; margin-top: 4px; font-size: 0.76rem; color: var(--suave); }
+  .sim { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linea); font-size: 0.86rem; }
+  .sim-fila { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .sim-fila span { color: var(--suave); }
+  .sim-fila b { font-weight: 600; text-align: right; }
+  .sim-alerta { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--aviso-fondo); color: var(--aviso); font-size: 0.82rem; font-weight: 600; }
+  .sim-nota { margin: 0; color: var(--suave); }
+  .g-res { font-size: 11.5px; font-weight: 600; stroke: var(--papel); stroke-width: 3px; paint-order: stroke; }
+
+  /* resumen */
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .dato { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 12px 14px; }
+  .dato small { display: block; color: var(--suave); font-size: 0.8rem; }
+  .dato strong { font-size: 1.4rem; font-weight: 700; }
+  .nota { margin: 10px 0 0; font-size: 0.85rem; color: var(--suave); }
+
+  /* historial */
+  .tabla-caja { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; min-width: 520px; }
+  th, td { padding: 10px 12px; text-align: left; white-space: nowrap; }
+  th { font-size: 0.8rem; font-weight: 600; color: var(--suave); border-bottom: 1px solid var(--linea); }
+  td { border-bottom: 1px solid var(--linea); }
+  tr:last-child td { border-bottom: 0; }
+  td.der, th.der { text-align: right; }
+
+  .vacio { background: var(--papel); border: 1px dashed var(--linea); border-radius: 12px; padding: 20px; color: var(--suave); }
+  footer { margin-top: 36px; font-size: 0.82rem; color: var(--suave); }
+
+  @media (max-width: 520px) {
+    .datos-btc { grid-template-columns: repeat(2, auto); }
+    table { min-width: 0; font-size: 0.82rem; }
+    .txt-lado { display: none; }
+    th, td { padding: 9px 6px; }
+    td:nth-child(5) { white-space: normal; }          /* el motivo puede ocupar 2 lineas en pantallas chicas */
+    th:first-child, td:first-child { padding-left: 10px; }
+    th:last-child, td:last-child { padding-right: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="envoltura">
+
+  <div id="banner" class="banner" role="status"></div>
+
+  <nav class="barra-pestanas" aria-label="Secciones del panel">
+    <div class="pestanas" role="tablist" aria-label="Secciones del panel">
+      <button type="button" role="tab" id="pt-principal" aria-controls="tab-principal" aria-selected="true">Principal</button>
+      <button type="button" role="tab" id="pt-senales" aria-controls="tab-senales" aria-selected="false" tabindex="-1">Señales abiertas <span id="cuenta-activas" class="cuenta"></span></button>
+      <button type="button" role="tab" id="pt-grafico" aria-controls="tab-grafico" aria-selected="false" tabindex="-1">Gráfico interactivo</button>
+      <button type="button" role="tab" id="pt-manual" aria-controls="tab-manual" aria-selected="false" tabindex="-1">Manual</button>
+    </div>
+    <button type="button" id="btn-tema" class="btn-tema" aria-label="Cambiar entre tema claro y oscuro">Tema claro / oscuro</button>
+  </nav>
+
+  <div id="tab-principal" role="tabpanel" aria-labelledby="pt-principal">
+  <header class="cabecera">
+    <h1 id="nombre-bot" class="nombre-bot">MULTICRIPTO_CLAUDE2_BOT</h1>
+    <p id="version" class="version"></p>
+    <div class="cabecera-fila">
+      <div id="regimen" class="regimen reg-NEUTRAL"><small>Dirección de BTC</small>Cargando</div>
+      <dl class="datos-btc">
+        <div><dt>Precio de BTC</dt><dd id="btc-precio">-</dd></div>
+        <div><dt>Tendencia 12h</dt><dd id="btc-12h">-</dd></div>
+        <div><dt>Tendencia 4h</dt><dd id="btc-4h">-</dd></div>
+      </dl>
+    </div>
+    <p id="btc-texto" class="texto-regimen"></p>
+    <p id="tiempos" class="tiempos"></p>
+  </header>
+
+  <div class="encabezado-seccion">
+    <h2>Señales abiertas</h2>
+    <button type="button" id="ir-senales" class="enlace-boton">Ver detalle y gráficos →</button>
+  </div>
+  <div id="resumen-activas"></div>
+
+  <h2>Resumen del historial</h2>
+  <div id="resumen" class="resumen"></div>
+  <p id="nota-resumen" class="nota"></p>
+
+  <h2>Últimos cierres</h2>
+  <div id="cierres"></div>
+  <p id="nota-usdt" class="nota"></p>
+  </div>
+
+  <div id="tab-senales" role="tabpanel" aria-labelledby="pt-senales" hidden>
+  <section class="simulador" aria-labelledby="sim-titulo">
+    <h2 id="sim-titulo">Simulador con tu monto</h2>
+    <p>Escribe un monto hipotético para ver cuánto ganarías o perderías en cada señal. Lo que escribas se guarda solo en este navegador y no se envía a ningún sitio.</p>
+    <div class="campos">
+      <div class="campo"><label for="sim-monto">Monto (margen, en USDT)</label>
+        <input id="sim-monto" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div class="campo"><label for="sim-lev">Apalancamiento (x)</label>
+        <input id="sim-lev" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div class="campo"><label for="sim-com">Comisión por operación (%)</label>
+        <input id="sim-com" type="text" inputmode="decimal" autocomplete="off">
+        <small>0,05 típico con órdenes de mercado; 0,02 con órdenes límite.</small></div>
+    </div>
+  </section>
+
+  <div class="encabezado-seccion">
+    <h2>Señales abiertas</h2>
+    <div class="acciones-sig"><div class="conmutador" role="group" aria-label="Abrir o cerrar todas las señales"><button type="button" id="btn-abrir-todas" aria-pressed="false">Abrir todas</button><button type="button" id="btn-cerrar-todas" aria-pressed="false">Cerrar todas</button></div>
+      <div class="conmutador" role="group" aria-label="Alcance del gráfico">
+      <button type="button" id="btn-completo" aria-pressed="true">Hasta el vencimiento</button>
+      <button type="button" id="btn-transcurrido" aria-pressed="false">Solo lo transcurrido</button>
+    </div>
+    </div>
+  </div>
+  <div id="activas"></div>
+  </div>
+
+  <div id="tab-grafico" role="tabpanel" aria-labelledby="pt-grafico" hidden>
+  <section id="grafico-vivo" style="display:none" aria-labelledby="gv-titulo">
+    <div class="encabezado-seccion">
+      <h2 id="gv-titulo">Gráfico interactivo</h2>
+      <div id="gv-tf" class="conmutador" role="group" aria-label="Temporalidad del gráfico"></div>
+    </div>
+    <div class="gv-fila">
+      <div id="gv-tabs" class="conmutador tabs" role="group" aria-label="Moneda del gráfico"></div>
+    </div>
+    <div class="gv-fila">
+      <span class="rotulo">Soportes y resistencias:</span>
+      <div id="gv-zonas" class="conmutador" role="group" aria-label="Zonas a mostrar"></div>
+    </div>
+    <p id="gv-ohlc" class="g-info" aria-live="off"></p>
+    <div id="gv-grafico" class="gv-grafico"></div>
+    <div id="gv-tabla"></div>
+    <p id="gv-nota" class="nota"></p>
+    <p class="gv-ayuda">Rueda del ratón o pellizco para acercar o alejar, arrastra para moverte en el tiempo. Cada zona se dibuja con dos líneas (su borde bajo y su borde alto):
+      verde = soporte, rojo = resistencia, ámbar = el precio está dentro. Las líneas gruesas con etiqueta son las de tus señales abiertas (entrada, stop y objetivos).
+      Las zonas se calculan con el mismo método que usa el bot para sus stops y objetivos; son áreas donde el precio reaccionó antes, no garantías.
+      Gráfico: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>.</p>
+  </section>
+
+  <div id="grafico-viejo">
+  <div class="encabezado-seccion">
+    <h2>Operaciones en el gráfico</h2>
+    <div id="g-tabs" class="conmutador tabs" role="group" aria-label="Moneda del gráfico"></div>
+  </div>
+  <div id="g-moneda" class="g-moneda"></div>
+  <p id="g-info" class="g-info" aria-live="polite"></p>
+  <p id="g-leyenda" class="leyenda"><span>▲ ▼ entrada (largo / corto)</span><span>● objetivo alcanzado</span><span>■ salida (verde ganó, rojo perdió)</span><span>- - línea entrada-salida</span></p>
+
+  </div>
+  </div>
+
+  <div id="tab-manual" role="tabpanel" aria-labelledby="pt-manual" hidden>
+    <div class="manual">
+      <p class="intro">Guía para entender el bot, leer cada pestaña y interpretar los gráficos. Toca cada título para abrirlo o cerrarlo.</p>
+
+      <details open>
+        <summary>1. ¿Qué es este panel y qué no es?</summary>
+        <p>El bot analiza BTC y tus monedas vigiladas y te envía <b>alertas por Telegram</b> cuando encuentra una posible operación. Este panel muestra lo mismo ordenado: la dirección de BTC, las señales abiertas, el historial y los gráficos.</p>
+        <p>El bot <b>no opera por ti</b>: no coloca órdenes ni toca tu dinero. Tú decides si tomas una señal y el riesgo es tuyo. Es una herramienta de apoyo, no asesoría financiera, y nadie puede predecir el precio con certeza: las señales son escenarios con probabilidades, no promesas.</p>
+        <p>Los precios y velas vienen de OKX. Si operas en otro exchange, el precio puede diferir unas décimas de porcentaje; mira siempre el precio real antes de poner una orden.</p>
+      </details>
+
+      <details>
+        <summary>2. Cómo decide el bot, paso a paso</summary>
+        <ol>
+          <li><b>Cada 4 horas</b>, al cerrar cada vela de 4h (00, 04, 08, 12, 16 y 20 UTC), revisa BTC y busca señales nuevas. La hora de Colombia es UTC menos 5 horas.</li>
+          <li><b>Tendencia de BTC:</b> en 4h y en 12h compara dos promedios del precio (una media rápida de 20 velas y una lenta de 50). Es alcista si la rápida está sobre la lenta y el precio sobre la lenta; bajista si ocurre lo contrario; y lateral en los demás casos.</li>
+          <li><b>Dirección de BTC (régimen):</b> es <b>ALCISTA</b> solo si 4h y 12h son alcistas a la vez, <b>BAJISTA</b> si ambas son bajistas, y <b>SIN DIRECCIÓN CLARA</b> en cualquier otro caso. Sin dirección clara el bot <b>no abre señales nuevas</b>.</li>
+          <li><b>Solo a favor de BTC:</b> con dirección clara busca largos si BTC es alcista y cortos si es bajista. Ordena tus monedas por lo que subieron o bajaron en unos 3 días: para largos primero las más fuertes, para cortos las más débiles. Ese orden es un criterio práctico, todavía no está probado.</li>
+          <li><b>Stop y objetivos:</b> los coloca en zonas de soporte y resistencia (ver sección 3). Si no encuentra niveles razonables para una moneda, no genera señal para ella.</li>
+          <li>Hay un <b>máximo de señales abiertas</b> a la vez y no repite una moneda que ya tiene señal.</li>
+          <li><b>Cada 30 minutos</b> revisa las señales abiertas con velas de 30 minutos, y te avisa cuando se alcanza un objetivo o se cierra una señal.</li>
+          <li>Cada señal <b>vence a los 8 días</b>: lo que quede abierto se cierra al precio de ese momento.</li>
+        </ol>
+        <p><b>Cerrar una señal a mano:</b> si cierras una operación por tu cuenta, puedes decírselo al bot escribiéndole en el mismo chat de Telegram: <b>cerrar LINK</b> (usa el precio de mercado del minuto en que escribiste) o <b>cerrar LINK 7.52</b> (con el precio al que tú saliste). También entiende <b>abiertas</b> (lista tus señales abiertas) y <b>ayuda</b>. El bot lo ejecuta en su siguiente revisión, hasta unos 30 minutos después, y te responde con el resultado. La señal sale de las abiertas, aparece en el historial como "Cierre manual" y el bot no abre otra señal de esa moneda durante 24 horas. Esto solo actualiza el registro del bot: <b>tu posición real la cierras tú en tu exchange</b>. Solo obedece a tu chat.</p>
+        <p><b>Mensajes de Telegram:</b> señal nueva (entrada, stop, objetivos, un tamaño de posición sugerido según el capital y el riesgo que configuraste, y el funding), objetivo alcanzado, cierre de señal, cambio de dirección de BTC y, si está activado, un resumen diario.</p>
+      </details>
+
+      <details>
+        <summary>3. Stop, objetivos, zonas y R</summary>
+        <ul>
+          <li><b>Zona de soporte o resistencia:</b> un área de precio donde el mercado dio vueltas varias veces. El bot detecta los máximos y mínimos locales y agrupa los que están cerca; cuantos más "toques" tiene una zona, más veces reaccionó el precio ahí. Son áreas de reacción probable, <b>no garantías</b>.</li>
+          <li><b>Stop:</b> va justo más allá del soporte o resistencia de 4h más cercano que va en contra de tu operación. Es el precio donde la idea deja de tener sentido.</li>
+          <li><b>Objetivos (TP1, TP2, TP3):</b> hasta 3, colocados en zonas de 1h a favor de la operación. En cada uno se cierra una parte: 50 % en el TP1, 30 % en el TP2 y 20 % en el TP3. Con 2 objetivos es 62,5 % y 37,5 %; con 1, se cierra todo.</li>
+          <li><b>Stop a la entrada:</b> al llegar al TP1, el stop se mueve al precio de entrada. Lo que queda abierto ya no debería cerrar en pérdida (salvo saltos de precio, comisiones o deslizamiento). Si el precio vuelve a la entrada, lo que quedaba se cierra en 0 y te quedas con lo ya ganado.</li>
+          <li><b>Si una vela toca el stop y un objetivo a la vez,</b> se asume que tocó el stop (lo más prudente).</li>
+          <li><b>R:</b> es el múltiplo de lo que arriesgabas. −1 R es perder lo que se arriesgaba; +2 R es ganar el doble. Con varios objetivos, el R suma lo ya cerrado más lo que queda abierto. Es aproximado y no incluye comisiones.</li>
+        </ul>
+        <p class="ojo">Los parámetros de los niveles son valores iniciales y todavía no están validados con un backtest completo. Con pocas operaciones cerradas, el porcentaje de acierto del historial no dice nada fiable.</p>
+      </details>
+
+      <details>
+        <summary>4. Cómo leer cada pestaña</summary>
+        <dl>
+          <dt>Principal</dt>
+          <dd>Arriba, la dirección de BTC (alcista, bajista o sin dirección clara), su precio y la tendencia en 12h y 4h, con la hora de la última actualización. Debajo, una lista corta de tus señales abiertas (toca una para ir a su detalle), el resumen del historial (cierres, ganadas, perdidas, acierto, R total y promedio) y los últimos cierres.</dd>
+          <dt>Señales abiertas</dt>
+          <dd>Cada señal es una tarjeta desplegable. Cerrada, ves la moneda, si es ▲ Largo o ▼ Corto, el R de ahora, el precio de entrada, el precio actual, la distancia al stop y cuánto falta para que venza. Al abrirla ves la barra de progreso, el detalle de stop y objetivos, el simulador con tu monto y el gráfico de esa señal. "Abrir todas" y "Cerrar todas" despliegan o pliegan todas a la vez.</dd>
+          <dt>Gráfico interactivo</dt>
+          <dd>Velas de cualquier moneda en 1h, 4h o 12h, con zoom, soportes y resistencias, y tus señales dibujadas encima (sección 6).</dd>
+          <dt>Aviso amarillo arriba</dt>
+          <dd>Si aparece diciendo que los datos están viejos, el bot lleva varias horas sin actualizar el panel. Revisa la pestaña Actions de tu repositorio en GitHub.</dd>
+        </dl>
+      </details>
+
+      <details>
+        <summary>5. Cómo leer la tarjeta y el gráfico de cada señal</summary>
+        <ul>
+          <li><b>Barra pequeña:</b> la zona roja es lo que perderías hasta el stop y la verde lo que ganarías hasta el último objetivo. Los números 1, 2 y 3 son los objetivos, la marca fina es la entrada y la marca gruesa es el precio actual.</li>
+          <li><b>Etiquetas (chips):</b> muestran el stop vigente y cada objetivo con la parte que se cierra en él. "Stop en la entrada" significa que ya se alcanzó el TP1.</li>
+          <li><b>Gráfico de la señal:</b> velas de 1 hora. Las líneas rojas son el stop (cuando pasa a la entrada, el stop inicial queda tenue), las verdes son los objetivos (una línea continua con ✓ significa que ya se alcanzó) y el punto negro es la apertura.</li>
+          <li><b>"Hasta el vencimiento" / "Solo lo transcurrido":</b> elige si el gráfico muestra también los días que faltan hasta que venza la señal o solo el tiempo que ya pasó.</li>
+          <li><b>Simulador:</b> escribe un monto, un apalancamiento y la comisión para ver cuánto ganarías o perderías en cada señal. Supone margen aislado, comisión al abrir y cerrar, sin funding ni deslizamiento. Lo que escribes se guarda solo en tu navegador. La liquidación es una estimación: la real depende de las reglas de tu exchange.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>6. Cómo usar el gráfico interactivo</summary>
+        <ul>
+          <li><b>Moneda y temporalidad:</b> elige la moneda en las pestañas y 1h, 4h o 12h arriba a la derecha. Cada vela es una hora, cuatro horas o doce horas. Para el contexto y la dirección mira 12h y 4h; para afinar la entrada, 1h.</li>
+          <li><b>Zoom y movimiento:</b> con el ratón, rueda para acercar o alejar y arrastra para moverte en el tiempo. En el móvil, pellizca para hacer zoom y arrastra con un dedo horizontalmente. Deslizar hacia arriba o abajo mueve la página.</li>
+          <li><b>Precios de una vela:</b> pasa el cursor (o toca) una vela y arriba del gráfico verás abre, máximo, mínimo y cierre. Las horas del eje son UTC.</li>
+          <li><b>Zonas de soporte y resistencia:</b> cada zona se dibuja con dos líneas, su borde bajo y su borde alto. <b><span style="color:var(--gana)">Verde</span></b> es soporte (debajo del precio), <b><span style="color:var(--pierde)">rojo</span></b> es resistencia (encima) y <b><span style="color:var(--aviso)">ámbar</span></b> es una zona dentro de la cual está el precio. La etiqueta indica el tipo, la temporalidad y los toques: por ejemplo "S 4h ·5" es un soporte de 4h con 5 toques. Las líneas de 12h son más gruesas y las de 1h van punteadas.</li>
+          <li><b>Botones "Zonas 1h / 4h / 12h":</b> activan o quitan las zonas de cada temporalidad, para que veas varias a la vez. Al cambiar de temporalidad se muestran las de esa temporalidad.</li>
+          <li><b>Tabla de abajo:</b> resume las zonas más cercanas de la moneda en las tres temporalidades, con su rango, los toques y la distancia al precio actual.</li>
+          <li><b>Tus señales abiertas:</b> aparecen como líneas gruesas con etiqueta (entrada, stop y objetivos). Las marcas sobre las velas son: ▲ entrada larga, ▼ entrada corta, ● objetivo alcanzado y ■ salida.</li>
+          <li><b>Cuándo se actualiza:</b> los datos se renuevan cada 30 minutos aproximadamente (GitHub puede tardar unos minutos más). No es un gráfico en tiempo real.</li>
+        </ul>
+        <p>Una zona con más toques y en una temporalidad mayor suele ser más relevante, pero eso no significa que vaya a sostenerse: puede romperse. Úsalas como contexto, no como orden de compra o venta.</p>
+      </details>
+
+      <details>
+        <summary>7. Glosario</summary>
+        <dl>
+          <dt>Largo (▲)</dt><dd>Operación que gana si el precio sube.</dd>
+          <dt>Corto (▼)</dt><dd>Operación que gana si el precio baja.</dd>
+          <dt>Vela y temporalidad</dt><dd>Una vela resume lo que hizo el precio en un periodo: abre, máximo, mínimo y cierre. La temporalidad es la duración de cada vela (1h, 4h, 12h).</dd>
+          <dt>Soporte / resistencia</dt><dd>Zona donde el precio suele frenar o rebotar hacia arriba (soporte) o hacia abajo (resistencia).</dd>
+          <dt>Régimen</dt><dd>La dirección general de BTC según el bot: alcista, bajista o sin dirección clara.</dd>
+          <dt>EMA</dt><dd>Media móvil exponencial: un promedio del precio que da más peso a lo reciente. Sirve para ver la tendencia.</dd>
+          <dt>ATR</dt><dd>Cuánto suele moverse el precio por vela. Mide la volatilidad y sirve para medir distancias.</dd>
+          <dt>Funding</dt><dd>Pago periódico entre quienes tienen largos y cortos en futuros perpetuos. Si va en contra de tu lado, mantener la posición cuesta dinero.</dd>
+          <dt>Apalancamiento</dt><dd>Multiplicador que permite abrir una posición mayor que tu margen. Multiplica también las pérdidas.</dd>
+          <dt>Liquidación</dt><dd>Cierre forzoso de tu posición cuando el margen ya no alcanza para cubrir la pérdida.</dd>
+          <dt>Fuerza vs BTC</dt><dd>Cuánto subió o bajó una moneda en comparación con BTC en los últimos días.</dd>
+          <dt>UTC</dt><dd>Hora universal. La de Colombia es UTC menos 5 horas.</dd>
+        </dl>
+      </details>
+
+      <details>
+        <summary>8. Límites y buenas prácticas</summary>
+        <ul>
+          <li>El bot trabaja con velas cerradas y revisa cada 30 minutos: un movimiento brusco entre revisiones se notará con retraso.</li>
+          <li>Un cierre en el panel es una estimación con las velas disponibles; tu resultado real depende de tu exchange, la comisión y el deslizamiento.</li>
+          <li>Las señales no sustituyen tu análisis. Revisa el contexto del mercado, las noticias y tu propio plan de riesgo.</li>
+          <li>No arriesgues dinero que no puedas permitirte perder. Un porcentaje de acierto alto no garantiza ganancias, y una racha mala es normal en cualquier estrategia.</li>
+          <li>Este panel es público para quien tenga el enlace: no escribas en él datos personales. El simulador guarda tus números solo en tu navegador.</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+
+  <footer>
+    <p id="aviso-legal"></p>
+  </footer>
+</div>
+
+<script src="lightweight-charts.standalone.production.js"></script>
+<script src="grafico_interactivo.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var HORAS_MAX_SIN_ACTUALIZAR = 5;     // el bot revisa cada 4 h; pasadas 5 h algo no va bien
+  var REFRESCO_MS = 5 * 60 * 1000;      // la pagina vuelve a leer los datos cada 5 minutos
+  var datos = null;
+  var EJEMPLO = /ejemplo/.test(location.hash);   // index.html#ejemplo muestra datos inventados (datos_ejemplo.js)
+
+  function $(id) { return document.getElementById(id); }
+
+  // Convierte cualquier texto en texto seguro (nunca se interpreta como codigo)
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function precio(n) {
+    if (n == null || isNaN(n)) return "-";
+    var dec = n >= 1000 ? 2 : (n >= 1 ? 3 : 5);
+    return Number(n).toLocaleString("es", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+
+  function rTexto(r) {
+    if (r == null || isNaN(r)) return "-";
+    return (r > 0 ? "+" : "") + Number(r).toFixed(2).replace(".", ",") + " R";
+  }
+
+  function fecha(d) {
+    return d.toLocaleString("es", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  // "2026-12-05 18:39" (hora UTC) -> Date
+  function deTextoUtc(s) { return new Date(String(s).replace(" ", "T") + ":00Z"); }
+
+  function duracion(ms) {
+    var min = Math.round(Math.abs(ms) / 60000);
+    if (min < 60) return min + " min";
+    var h = Math.floor(min / 60);
+    if (h < 48) return h + " h " + (min % 60) + " min";
+    return Math.floor(h / 24) + " d " + (h % 24) + " h";
+  }
+
+  function claseR(r) { return r == null ? "" : (r >= 0 ? "gana" : "pierde"); }
+
+  // Version 1.2: objetivos y stop de una senal (las senales antiguas tienen un solo objetivo y el stop no se mueve)
+  function tpsDe(a) { return (a.tps && a.tps.length) ? a.tps : [a.objetivo]; }
+  function variosTp(a) { return tpsDe(a).length > 1; }
+  function movido(a) { return (a.tps_tocados || 0) >= 1; }                       // el stop ya paso a la entrada
+  function vigente(a) { return a.stop_actual != null ? a.stop_actual : a.stop; }  // stop que vale hoy
+  function ahoraPagina() { return EJEMPLO && datos ? new Date(datos.actualizado_utc) : new Date(); }
+  function pctReparto(x) { return (Math.round(x * 1000) / 10).toString().replace(".", ",") + " %"; }
+
+  // ------------------------- encabezado -------------------------
+  function pintarBtc() {
+    var b = datos.btc || {};
+    var reg = b.regimen || "NEUTRAL";
+    var cont = $("regimen");
+    cont.className = "regimen reg-" + esc(reg);
+    cont.innerHTML = "<small>Dirección de BTC</small>" + esc(reg.charAt(0) + reg.slice(1).toLowerCase());
+    $("btc-precio").textContent = b.precio == null ? "-" : "$" + precio(b.precio);
+    $("btc-12h").textContent = (b.tendencia_12h || "-").toLowerCase();
+    $("btc-4h").textContent = (b.tendencia_4h || "-").toLowerCase();
+    $("btc-texto").textContent = b.texto || "";
+  }
+
+  function pintarTiempos() {
+    var ahora = ahoraPagina();
+    var act = new Date(datos.actualizado_utc);
+    var prox = new Date(datos.proxima_revision_utc);
+    var edad = ahora - act;
+    var cada = datos.revision_abiertas_min || 0;
+    var txt = "Última revisión: " + fecha(act) + " (hace " + duracion(edad) + "). ";
+    if (cada && datos.proxima_actualizacion_utc) {
+      txt += "Señales abiertas: se revisan cada " + cada + " min (próxima " + fecha(new Date(datos.proxima_actualizacion_utc)) + "). ";
+      txt += "Señales nuevas: " + fecha(prox) + ". Horas en tu zona horaria.";
+    } else {
+      txt += "Próxima revisión: " + fecha(prox) + ". Horas en tu zona horaria.";
+    }
+    $("tiempos").textContent = txt;
+
+    var banner = $("banner");
+    var umbral = cada ? Math.max(90, cada * 3) * 60 * 1000 : HORAS_MAX_SIN_ACTUALIZAR * 3600 * 1000;
+    if (edad > umbral) {
+      banner.textContent = "Los datos tienen " + duracion(edad) + ". El bot debería actualizar " + (cada ? "cada " + cada + " minutos" : "cada 4 horas") + ": comprueba que esté encendido en tu PC.";
+      banner.className = "banner visible";
+    } else {
+      banner.className = "banner";
+    }
+  }
+
+  // ------------------------- señales abiertas -------------------------
+  function barra(a) {
+    // El eje va de menor a mayor precio. Zona de perdida (stop-entrada) y zona de ganancia (entrada-ultimo objetivo).
+    var tps = tpsDe(a), tocados = a.tps_tocados || 0, mov = movido(a), varios = tps.length > 1;
+    var todos = [a.stop, a.entrada].concat(tps);
+    var lo = Math.min.apply(null, todos), hi = Math.max.apply(null, todos);
+    var rango = hi - lo || 1;
+    function pos(p) { return Math.max(0, Math.min(100, (p - lo) / rango * 100)); }
+    var e = pos(a.entrada), ultimo = tps[tps.length - 1];
+    var zStop = a.stop < a.entrada ? [0, e] : [e, 100];            // lado del stop
+    var zObj = ultimo < a.entrada ? [0, e] : [e, 100];             // lado de los objetivos
+    var html = '<div class="barra">';
+    html += '<div class="zona mal' + (mov ? " apagada" : "") + '" style="left:' + zStop[0] + '%;width:' + (zStop[1] - zStop[0]) + '%"></div>';
+    html += '<div class="zona bien" style="left:' + zObj[0] + '%;width:' + (zObj[1] - zObj[0]) + '%"></div>';
+    html += '<div class="marca entrada" style="left:' + e + '%" title="Entrada"></div>';
+    tps.forEach(function (p, k) {
+      var hecho = k < tocados;
+      html += '<div class="marca tp' + (hecho ? " lograda" : "") + '" style="left:' + pos(p) + '%" title="' + (varios ? "TP" + (k + 1) : "Objetivo") + " " + precio(p) +
+              (hecho ? " (alcanzado)" : "") + '">' + (varios ? "<span>" + (hecho ? "✓" : (k + 1)) + "</span>" : "") + "</div>";
+    });
+    if (a.precio_actual != null) {
+      html += '<div class="marca precio ' + claseR(a.R_actual) + '" style="left:' + pos(a.precio_actual) + '%" title="Precio actual"></div>';
+    }
+    html += "</div>";
+    // etiquetas: izquierda = precio mas bajo, derecha = precio mas alto
+    var nUlt = varios ? "TP" + tps.length : "Objetivo", nStop = mov ? "Stop inicial" : "Stop";
+    var izq = a.stop < ultimo ? [nStop, a.stop] : [nUlt, ultimo];
+    var der = a.stop < ultimo ? [nUlt, ultimo] : [nStop, a.stop];
+    html += '<div class="etiquetas"><div><b>' + precio(izq[1]) + "</b>" + izq[0] + "</div>" +
+            '<div><b>' + precio(der[1]) + "</b>" + der[0] + "</div></div>";
+    // resumen en etiquetas: stop vigente y cada objetivo con su parte del cierre
+    html += '<div class="chips"><span class="chip ' + (mov ? "ok" : "mal") + '">Stop ' + precio(vigente(a)) + (mov ? " · en la entrada" : "") + "</span>";
+    tps.forEach(function (p, k) {
+      var hecho = k < tocados, rep = (varios && a.repartos && a.repartos[k] != null) ? " · " + pctReparto(a.repartos[k]) : "";
+      html += '<span class="chip' + (hecho ? " ok" : "") + '">' + (varios ? "TP" + (k + 1) : "Objetivo") + " " + precio(p) + rep + (hecho ? " ✓" : "") + "</span>";
+    });
+    return html + "</div>";
+  }
+
+  // ------------------------- simulador con monto hipotético -------------------------
+  var MMR = 0.005;                       // margen de mantenimiento aproximado (0,5 %) para estimar la liquidación
+  var CLAVE = "panel_btc_simulador";
+  var sim = { monto: "100", lev: "5", com: "0,05" };    // textos tal como se escriben
+
+  function cargarSim() {
+    try {
+      var g = JSON.parse(localStorage.getItem(CLAVE) || "null");
+      if (g && g.monto != null && g.lev != null && g.com != null) { sim = { monto: String(g.monto), lev: String(g.lev), com: String(g.com) }; }
+    } catch (e) { /* sin almacenamiento: se usan los valores por defecto */ }
+  }
+  function guardarSim() { try { localStorage.setItem(CLAVE, JSON.stringify(sim)); } catch (e) { /* no pasa nada */ } }
+
+  function num(t) { var n = parseFloat(String(t).replace(",", ".")); return isFinite(n) ? n : NaN; }
+
+  // Devuelve los datos válidos o null si alguna casilla no sirve
+  function parametros() {
+    var p = { monto: num(sim.monto), lev: num(sim.lev), com: num(sim.com) };
+    var ok = { monto: p.monto > 0 && p.monto <= 1e9, lev: p.lev >= 1 && p.lev <= 125, com: p.com >= 0 && p.com <= 2 };
+    $("sim-monto").setAttribute("aria-invalid", ok.monto ? "false" : "true");
+    $("sim-lev").setAttribute("aria-invalid", ok.lev ? "false" : "true");
+    $("sim-com").setAttribute("aria-invalid", ok.com ? "false" : "true");
+    return ok.monto && ok.lev && ok.com ? p : null;
+  }
+
+  function usdt(n) {
+    var t = Math.abs(n).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (n < -0.004 ? "-" : (n > 0.004 ? "+" : "")) + t + " USDT";
+  }
+  function din(n) { return Math.abs(n).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function pct(n) {
+    return (n > 0.04 ? "+" : "") + n.toFixed(1).replace(".", ",") + " %";
+  }
+
+  // ------------------------- resultado hipotético por tramos -------------------------
+  function repartosDe(a, n) {
+    if (a.repartos && a.repartos.length === n) return a.repartos;
+    return n === 1 ? [1] : (n === 2 ? [0.625, 0.375] : [0.5, 0.3, 0.2]);
+  }
+  function liqDe(entrada, lado, p) { return lado === 1 ? entrada * (1 - 1 / p.lev + MMR) : entrada * (1 + 1 / p.lev - MMR); }
+
+  // tramos = [[fraccion, precioDeSalida], ...] (suman 1). Margen aislado: comision al abrir (todo) y al cerrar cada tramo.
+  function pnlTramos(entrada, lado, tramos, p) {
+    var c = p.com / 100, qty = p.monto * p.lev / entrada;
+    var bruto = 0, fee = qty * entrada * c;
+    tramos.forEach(function (t) { bruto += qty * t[0] * (t[1] - entrada) * lado; fee += qty * t[0] * t[1] * c; });
+    return { pnl: Math.max(bruto - fee, -p.monto), fee: fee };
+  }
+
+  // Resultado hipotético de una señal con monto, apalancamiento y comisión (margen aislado, sin funding)
+  function calcSim(a, p) {
+    var lado = a.lado === "LARGO" ? 1 : -1;
+    var tps = tpsDe(a), n = tps.length, t = Math.min(a.tps_tocados || 0, n), rep = repartosDe(a, n);
+    var liq = liqDe(a.entrada, lado, p), sv = vigente(a);
+    var peligro = lado === 1 ? liq >= sv : liq <= sv;              // la liquidación llega antes que el stop vigente
+    var v = a.velas || [], toco = null;
+    for (var i = 0; i < v.length && toco === null; i++) {
+      if (lado === -1 ? v[i][2] >= liq : v[i][3] <= liq) toco = v[i][0];
+    }
+    var ahoraP = a.precio_actual != null ? a.precio_actual : (v.length ? v[v.length - 1][4] : a.entrada);
+    // k objetivos cumplidos y lo que queda sale al precio "resto"
+    function tr(k, resto) {
+      var arr = [], usado = 0;
+      for (var j = 0; j < k; j++) { arr.push([rep[j], tps[j]]); usado += rep[j]; }
+      if (1 - usado > 1e-9) arr.push([1 - usado, resto]);
+      return arr;
+    }
+    var lista = [];
+    if (t === 0) lista.push({ etiqueta: n > 1 ? "Salta el stop" : "Al stop", esStop: true, tramos: tr(0, a.stop) });
+    for (var k = Math.max(t, 1); k <= n; k++) {
+      var et;
+      if (k === n) et = n > 1 ? "Llega al TP" + n + " (todos los objetivos)" : "Al objetivo";
+      else if (k <= t) et = "Vuelve a la entrada (" + (k === 1 ? "TP1 ya cobrado" : "TP1 a TP" + k + " ya cobrados") + ")";
+      else et = "TP" + k + " y vuelve a la entrada";
+      lista.push({ etiqueta: et, esStop: false, tramos: tr(k, a.entrada) });
+    }
+    lista.forEach(function (e) {
+      var q = pnlTramos(a.entrada, lado, e.tramos, p);
+      e.pnl = e.esStop && peligro ? -p.monto : q.pnl;
+      e.fee = q.fee;
+    });
+    return {
+      monto: p.monto, lev: p.lev, valor: p.monto * p.lev, liq: liq, peligro: peligro, toco: toco, esc: lista,
+      feeObj: lista[lista.length - 1].fee,
+      ahora: toco !== null ? -p.monto : pnlTramos(a.entrada, lado, tr(t, ahoraP), p).pnl
+    };
+  }
+
+  function bloqueSim(a) {
+    var p = parametros();
+    if (!p) return '<p class="sim-nota">Escribe un monto, un apalancamiento (1 a 125) y una comisión válidos para ver la simulación.</p>';
+    var r = calcSim(a, p);
+    function fila(t, v, clase) { return '<div class="sim-fila"><span>' + t + '</span><b class="' + (clase || "") + '">' + v + "</b></div>"; }
+    var lev = String(p.lev).replace(".", ",");
+    var h = fila("Posición", din(r.valor) + " USDT (" + lev + "x)");
+    r.esc.forEach(function (e) {
+      h += fila(esc(e.etiqueta) + (e.esStop && r.peligro ? " (te liquidan)" : ""), usdt(e.pnl) + " · " + pct(e.pnl / r.monto * 100), claseR(e.pnl));
+    });
+    h += fila("Si cierras todo ahora", usdt(r.ahora) + " · " + pct(r.ahora / r.monto * 100), claseR(r.ahora));
+    h += fila(variosTp(a) ? "Comisiones (si llega al último objetivo)" : "Comisiones (abrir y cerrar)", "-" + din(r.feeObj) + " USDT");
+    h += fila("Liquidación estimada", precio(r.liq));
+    if (r.toco !== null) {
+      h += '<p class="sim-alerta">Con ' + lev + 'x esta posición ya habría sido liquidada: el precio tocó la liquidación estimada el ' +
+           esc(fecha(new Date(r.toco))) + ".</p>";
+    } else if (r.peligro) {
+      h += '<p class="sim-alerta">Con ' + lev + 'x te liquidarían antes de llegar al stop: la liquidación estimada (' +
+           precio(r.liq) + ") queda más cerca que el stop (" + precio(vigente(a)) + ").</p>";
+    }
+    if (variosTp(a)) {
+      var rep = repartosDe(a, tpsDe(a).length).map(pctReparto).join(" / ");
+      h += '<p class="sim-nota">Cierre por tramos: ' + rep + ". Las ganancias de cada tramo ya cerrado se suman.</p>";
+    }
+    return h;
+  }
+
+  // ------------------------- grafico de velas de una señal -------------------------
+  var HORA = 3600000;
+  var modoCompleto = true;       // true: el eje llega hasta el vencimiento; false: solo hasta ahora
+
+  function grafico(a, W, completo, rs) {
+    var v = a.velas || [];
+    if (v.length < 2) return '<p class="sin-grafico">Gráfico no disponible en esta revisión.</p>';
+    W = Math.max(260, Math.floor(W));
+    var H = W < 520 ? 230 : 280;
+    var ml = 6, mr = W < 520 ? 96 : 130, mt = 22, mb = 24;
+    var pw = W - ml - mr, ph = H - mt - mb;
+
+    var t0 = v[0][0];
+    var ultima = v[v.length - 1][0] + HORA;                     // fin de la última vela = "ahora"
+    var vence = new Date(a.vence_utc).getTime();
+    var tFin = completo ? Math.max(vence, ultima + HORA) : ultima + (ultima - t0) * 0.04 + HORA;
+
+    var tps = tpsDe(a), tocados = a.tps_tocados || 0, mov = movido(a), varios = tps.length > 1;
+    var lo = Math.min.apply(null, [a.stop, a.entrada].concat(tps)), hi = Math.max.apply(null, [a.stop, a.entrada].concat(tps));
+    v.forEach(function (c) { lo = Math.min(lo, c[3]); hi = Math.max(hi, c[2]); });
+    var pad = (hi - lo) * 0.05 || 1;
+    lo -= pad; hi += pad;
+    function yv(p) { return mt + (hi - p) / (hi - lo) * ph; }
+    function xv(t) { return ml + (t - t0) / (tFin - t0) * pw; }
+
+    var yE = yv(a.entrada), yS = yv(a.stop), yTp = tps.map(yv), yO = yTp[yTp.length - 1];
+    var o = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Gráfico de velas de 1 hora de ' +
+            esc(a.moneda.replace(/USDT$/, "")) + ", con la entrada, el stop y " + (varios ? "los objetivos" : "el objetivo") + " de la señal" + '">';
+
+    // zona de pérdida (entrada-stop) y de ganancia (entrada-objetivo)
+    o += '<rect x="' + ml + '" y="' + Math.min(yE, yS) + '" width="' + pw + '" height="' + Math.abs(yE - yS) + '" fill="var(--pierde-fondo)" opacity="' + (mov ? 0.35 : 0.8) + '"/>';
+    o += '<rect x="' + ml + '" y="' + Math.min(yE, yO) + '" width="' + pw + '" height="' + Math.abs(yE - yO) + '" fill="var(--gana-fondo)" opacity="0.8"/>';
+
+    // tiempo futuro (entre "ahora" y el vencimiento)
+    var xAhora = xv(ultima);
+    if (completo && xAhora < ml + pw - 2) {
+      o += '<rect x="' + xAhora + '" y="' + mt + '" width="' + (ml + pw - xAhora) + '" height="' + ph + '" fill="var(--papel)" opacity="0.55"/>';
+    }
+
+    // días en el eje (a medianoche, hora local)
+    var dias = [], d = new Date(t0); d.setHours(24, 0, 0, 0);
+    while (d.getTime() < tFin) { dias.push(d.getTime()); d = new Date(d.getTime()); d.setDate(d.getDate() + 1); }
+    var salto = Math.ceil(dias.length / (W < 520 ? 4 : 9)) || 1;
+    dias.forEach(function (t, k) {
+      if (k % salto) return;
+      var x = xv(t);
+      o += '<line x1="' + x + '" y1="' + mt + '" x2="' + x + '" y2="' + (mt + ph) + '" stroke="var(--linea)" stroke-width="1"/>';
+      o += '<text class="g-txt" x="' + x + '" y="' + (H - 7) + '" text-anchor="middle">' +
+           esc(new Date(t).toLocaleDateString("es", { day: "numeric", month: "short" })) + "</text>";
+    });
+
+    // líneas de entrada, stop y objetivos
+    o += '<line x1="' + ml + '" y1="' + yE + '" x2="' + (ml + pw) + '" y2="' + yE + '" stroke="var(--suave)" stroke-width="1"/>';
+    if (mov) {   // el stop ya paso a la entrada: el stop inicial queda tenue y la entrada se marca como stop vigente
+      o += '<line x1="' + ml + '" y1="' + yS + '" x2="' + (ml + pw) + '" y2="' + yS + '" stroke="var(--pierde)" stroke-width="1.3" stroke-dasharray="6 4" opacity="0.35"/>';
+      o += '<line x1="' + ml + '" y1="' + yE + '" x2="' + (ml + pw) + '" y2="' + yE + '" stroke="var(--pierde)" stroke-width="1.5" stroke-dasharray="6 4"/>';
+    } else {
+      o += '<line x1="' + ml + '" y1="' + yS + '" x2="' + (ml + pw) + '" y2="' + yS + '" stroke="var(--pierde)" stroke-width="1.3" stroke-dasharray="6 4"/>';
+    }
+    yTp.forEach(function (y, k) {   // objetivo alcanzado: linea continua y tenue; pendiente: rayada
+      var hecho = k < tocados;
+      o += '<line x1="' + ml + '" y1="' + y + '" x2="' + (ml + pw) + '" y2="' + y + '" stroke="var(--gana)" stroke-width="1.3"' +
+           (hecho ? ' opacity="0.6"' : ' stroke-dasharray="6 4"') + "/>";
+    });
+
+    // velas
+    var paso = pw * HORA / (tFin - t0), ancho = Math.max(1, paso * 0.7);
+    v.forEach(function (c) {
+      var x = xv(c[0]) + paso / 2, sube = c[4] >= c[1], col = sube ? "var(--gana)" : "var(--pierde)";
+      var yA = yv(c[1]), yC = yv(c[4]);
+      o += '<line x1="' + x + '" y1="' + yv(c[2]) + '" x2="' + x + '" y2="' + yv(c[3]) + '" stroke="' + col + '" stroke-width="1"/>';
+      o += '<rect x="' + (x - ancho / 2) + '" y="' + Math.min(yA, yC) + '" width="' + ancho + '" height="' + Math.max(1, Math.abs(yA - yC)) + '" fill="' + col + '"/>';
+    });
+
+    // línea de "ahora" y de vencimiento
+    if (completo) {
+      o += '<line x1="' + xAhora + '" y1="' + mt + '" x2="' + xAhora + '" y2="' + (mt + ph) + '" stroke="var(--suave)" stroke-width="1" stroke-dasharray="2 3"/>';
+      o += '<text class="g-txt" x="' + (xAhora - 4) + '" y="12" text-anchor="end">ahora</text>';
+      o += '<text class="g-txt" x="' + (ml + pw - 4) + '" y="12" text-anchor="end">vence</text>';
+    }
+
+    // simulación: línea de liquidación (solo si llega antes que el stop vigente) y resultados en dinero
+    var yL = null;
+    if (rs) {
+      if (rs.peligro) {
+        yL = yv(rs.liq);
+        o += '<line x1="' + ml + '" y1="' + yL + '" x2="' + (ml + pw) + '" y2="' + yL + '" stroke="var(--aviso)" stroke-width="1.4" stroke-dasharray="2 3"/>';
+        if (rs.toco !== null && rs.toco >= t0) {
+          o += '<text class="g-txt fuerte" x="' + (xv(rs.toco) + paso / 2) + '" y="' + (yL + 4) + '" text-anchor="middle" style="fill:var(--aviso)">✕</text>';
+        }
+      }
+      var xr = ml + pw - 6;
+      var rotulo = function (txt, e, y) {
+        return '<text class="g-res" x="' + xr + '" y="' + y + '" text-anchor="end" style="fill:' + (e.pnl >= 0 ? "var(--gana)" : "var(--pierde)") + '">' +
+               esc(txt + usdt(e.pnl) + " (" + pct(e.pnl / rs.monto * 100) + ")") + "</text>";
+      };
+      var prim = rs.esc[0], ult = rs.esc[rs.esc.length - 1];
+      o += rotulo(varios ? "Todos los TP: " : "Objetivo: ", ult, tps[tps.length - 1] < a.entrada ? yO - 7 : yO + 15);
+      if (prim.esStop) {
+        o += rotulo(rs.peligro ? (W < 520 ? "Liquidado: " : "Liquidado antes del stop: ") : "Stop: ", prim, a.stop < a.entrada ? yS - 7 : yS + 15);
+      } else if (rs.esc.length > 1) {      // el stop ya está en la entrada: qué pasa si el precio vuelve
+        o += rotulo(W < 520 ? "A la entrada: " : "Si vuelve a la entrada: ", prim, a.stop < a.entrada ? yE + 15 : yE - 7);
+      }
+    }
+
+    // marca de apertura
+    var xA = Math.max(ml, xv(new Date(a.abierta_utc).getTime()));
+    o += '<circle cx="' + xA + '" cy="' + yE + '" r="4" fill="var(--tinta)" stroke="var(--papel)" stroke-width="1.5"/>';
+
+    // etiquetas de precio a la derecha (se separan si quedan muy juntas)
+    var cierre = a.precio_actual != null ? a.precio_actual : v[v.length - 1][4];
+    var corto = W < 520, et = [];
+    if (mov) {
+      et.push({ y: yE, t: (corto ? "Ent.=SL " : "Entrada = SL ") + precio(a.entrada), c: "var(--pierde)" });
+      et.push({ y: yS, t: (corto ? "SL ini. " : "SL inicial ") + precio(a.stop), c: "var(--suave)" });
+    } else {
+      et.push({ y: yS, t: "SL " + precio(a.stop), c: "var(--pierde)" });
+      et.push({ y: yE, t: (corto ? "Ent. " : "Entrada ") + precio(a.entrada), c: "var(--suave)" });
+    }
+    tps.forEach(function (p, k) {
+      et.push({ y: yTp[k], t: (varios ? "TP" + (k + 1) : "TP") + (k < tocados ? " ✓ " : " ") + precio(p), c: "var(--gana)" });
+    });
+    et.push({ y: yv(cierre), t: "Ahora " + precio(cierre), c: "var(--tinta)", fuerte: true });
+    if (yL !== null) et.push({ y: yL, t: "Liq ~" + precio(rs.liq), c: "var(--aviso)" });
+    et.sort(function (p, q) { return p.y - q.y; });
+    for (var k = 1; k < et.length; k++) { if (et[k].y - et[k - 1].y < 14) et[k].y = et[k - 1].y + 14; }
+    var tope = mt + ph + 4;
+    if (et[et.length - 1].y > tope) {
+      et[et.length - 1].y = tope;
+      for (var m = et.length - 2; m >= 0; m--) { if (et[m + 1].y - et[m].y < 14) et[m].y = et[m + 1].y - 14; }
+    }
+    et.forEach(function (e) {
+      o += '<text class="g-txt' + (e.fuerte ? " fuerte" : "") + '" x="' + (ml + pw + 6) + '" y="' + (e.y + 4) + '" fill="' + e.c + '" style="fill:' + e.c + '">' + esc(e.t) + "</text>";
+    });
+    return o + "</svg>";
+  }
+
+  function dibujarGraficos() {
+    if (!datos) return;
+    var els = document.querySelectorAll("#activas .grafico");
+    for (var i = 0; i < els.length; i++) {
+      var a = (datos.activas || [])[Number(els[i].getAttribute("data-i"))];
+      if (a) {
+        var p = parametros();
+        els[i].innerHTML = grafico(a, els[i].clientWidth || 600, modoCompleto, p ? calcSim(a, p) : null);
+      }
+    }
+  }
+
+  function pintarSim() {
+    var els = document.querySelectorAll("#activas .sim");
+    for (var i = 0; i < els.length; i++) {
+      var a = ((datos && datos.activas) || [])[Number(els[i].getAttribute("data-i"))];
+      if (a) els[i].innerHTML = bloqueSim(a);
+    }
+  }
+
+  function actualizarSim() { pintarSim(); dibujarGraficos(); if (datos) { pintarCierres(); aplicarSel(); } }
+
+  // Datos extra de una senal con varios objetivos (version 1.2)
+  function detalleNiveles(a) {
+    if (!variosTp(a)) return "";
+    var n = tpsDe(a).length, t = a.tps_tocados || 0;
+    var queda = a.restante_pct != null ? String(a.restante_pct).replace(".", ",") + " %" : "-";
+    return "<div><span>Stop ahora</span><br>" + precio(vigente(a)) + (movido(a) ? " (entrada)" : " (inicial)") + "</div>" +
+           "<div><span>Objetivos alcanzados</span><br>" + t + " de " + n + "</div>" +
+           '<div><span>R ya asegurado</span><br><b class="' + claseR(a.R_asegurado) + '">' + rTexto(a.R_asegurado) + "</b></div>" +
+           "<div><span>Queda abierto</span><br>" + esc(queda) + "</div>";
+  }
+
+  var abiertasSen = {};                  // que tarjetas estan desplegadas (se recuerda al refrescar los datos)
+
+  function pintarActivas() {
+    var cont = $("activas");
+    var lista = datos.activas || [];
+    if (!lista.length) {
+      cont.innerHTML = '<div class="vacio">No hay señales abiertas. El bot revisa cada 4 horas y te avisa por Telegram cuando aparece una.</div>';
+      return;
+    }
+    var ahora = ahoraPagina();
+    cont.innerHTML = lista.map(function (a, i) {
+      var vence = new Date(a.vence_utc), abierta = new Date(a.abierta_utc);
+      var quedan = vence - ahora;
+      var cierre = quedan > 0 ? "Vence en " + duracion(quedan) : "Vencida: se cierra en la próxima revisión";
+      var nombre = a.moneda.replace(/USDT$/, "");
+      var distStop = a.precio_actual ? Math.abs(vigente(a) - a.precio_actual) / a.precio_actual * 100 : null;
+      var linea = "Entrada " + precio(a.entrada) + (a.precio_actual != null ? " · Ahora " + precio(a.precio_actual) : "") +
+        (distStop != null ? " · Stop a " + distStop.toFixed(1).replace(".", ",") + " %" : "") + " · " + (quedan > 0 ? "Vence en " + duracion(quedan) : "Vencida");
+      return '<details class="senal" data-id="' + esc(a.id) + '"' + (abiertasSen[a.id] ? " open" : "") + "><summary>" +
+        '<div class="senal-tope"><div><span class="chev" aria-hidden="true">▸</span><span class="moneda">' + esc(nombre) + "</span>" +
+        '<span class="lado">' + (a.lado === "LARGO" ? "▲ Largo" : "▼ Corto") + "</span></div>" +
+        '<div class="r-actual ' + claseR(a.R_actual) + '">' + rTexto(a.R_actual) + "<small>ahora</small></div></div>" +
+        '<div class="senal-linea">' + esc(linea) + "</div></summary>" +
+        '<div class="senal-cuerpo"><div class="s-info">' + barra(a) +
+        '<div class="detalle">' +
+          "<div><span>Entrada</span><br>" + precio(a.entrada) + "</div>" +
+          "<div><span>Precio actual</span><br>" + precio(a.precio_actual) + "</div>" +
+          "<div><span>Abierta</span><br>" + esc(fecha(abierta)) + "</div>" +
+          "<div><span>Plazo</span><br>" + esc(cierre) + "</div>" +
+          detalleNiveles(a) +
+        '</div><div class="sim" data-i="' + i + '"></div></div><div class="grafico" data-i="' + i + '"></div></div></details>';
+    }).join("");
+    Array.prototype.forEach.call(cont.querySelectorAll("details.senal"), function (d) {
+      d.addEventListener("toggle", function () {
+        abiertasSen[d.getAttribute("data-id")] = d.open;
+        if (d.open) { dibujarGraficos(); }        // un gráfico dibujado cerrado no sabe su ancho: se redibuja al abrir
+      });
+    });
+    pintarSim();
+    dibujarGraficos();
+  }
+
+  // lista corta de la pestaña Principal
+  function pintarResumenActivas() {
+    var lista = datos.activas || [], c = $("resumen-activas"), ahora = ahoraPagina();
+    $("cuenta-activas").textContent = lista.length ? String(lista.length) : "";
+    $("ir-senales").style.display = lista.length ? "" : "none";
+    if (!lista.length) {
+      c.innerHTML = '<div class="vacio">No hay señales abiertas. El bot revisa cada 4 horas y te avisa por Telegram cuando aparece una.</div>';
+      return;
+    }
+    c.innerHTML = lista.map(function (a) {
+      var quedan = new Date(a.vence_utc) - ahora;
+      return '<button type="button" class="mini" data-id="' + esc(a.id) + '">' +
+        "<span><b>" + esc(a.moneda.replace(/USDT$/, "")) + "</b> " + (a.lado === "LARGO" ? "▲ Largo" : "▼ Corto") + "</span>" +
+        '<span class="m-r ' + claseR(a.R_actual) + '">' + rTexto(a.R_actual) + "</span>" +
+        '<span class="m-sub">Entrada ' + precio(a.entrada) + (a.precio_actual != null ? " · Ahora " + precio(a.precio_actual) : "") + " · " +
+        (quedan > 0 ? "Vence en " + duracion(quedan) : "Vencida") + "</span></button>";
+    }).join("");
+    Array.prototype.forEach.call(c.querySelectorAll("button.mini"), function (b) {
+      b.addEventListener("click", function () {
+        abiertasSen[b.getAttribute("data-id")] = true;
+        irA("senales");
+        pintarActivas();
+        var d = document.querySelector('details.senal[data-id="' + b.getAttribute("data-id") + '"]');
+        if (d && d.scrollIntoView) { d.scrollIntoView({ block: "start" }); }
+      });
+    });
+  }
+
+  // ------------------------- resumen e historial -------------------------
+  function pintarResumen() {
+    var r = datos.resumen || {};
+    function d(titulo, valor, clase) {
+      return '<div class="dato"><small>' + titulo + '</small><strong class="' + (clase || "") + '">' + valor + "</strong></div>";
+    }
+    $("resumen").innerHTML =
+      d("Señales cerradas", r.cierres || 0) +
+      d("Ganadas", r.ganadas || 0) +
+      d("Perdidas", r.perdidas || 0) +
+      d("Acierto", r.acierto_pct == null ? "-" : String(r.acierto_pct).replace(".", ",") + " %") +
+      d("R total", r.R_total == null ? "-" : rTexto(r.R_total), claseR(r.R_total)) +
+      d("R promedio", r.R_promedio == null ? "-" : rTexto(r.R_promedio), claseR(r.R_promedio));
+    $("nota-resumen").textContent = (r.cierres || 0) < 30
+      ? "Hay pocas señales cerradas (" + (r.cierres || 0) + "): el porcentaje de acierto todavía no dice mucho. Se necesitan muchas más para sacar conclusiones."
+      : "";
+  }
+
+  var MOTIVO = { objetivo: "Objetivo", stop: "Stop", tiempo: "Tiempo (8 días)", entrada: "Entrada tras TP1", manual: "Cierre manual" };
+  function textoMotivo(c) { return c.motivo === "objetivo" && (c.n_tps || 1) > 1 ? "Objetivo final" : (MOTIVO[c.motivo] || c.motivo); }
+
+  // ------------------------- resultado en USDT de un cierre (con el simulador) -------------------------
+  function tramosCierre(c) {
+    var tps = c.tps || [], n = tps.length, k = Math.min(c.tps_alcanzados || 0, n), rep = repartosDe(c, n);
+    var arr = [], usado = 0;
+    for (var i = 0; i < k; i++) { arr.push([rep[i], tps[i]]); usado += rep[i]; }
+    if (1 - usado > 1e-9) { if (c.precio_salida == null) return null; arr.push([1 - usado, c.precio_salida]); }
+    return arr;
+  }
+
+  // Devuelve { pnl, liquidado, peligro } o null si faltan datos
+  function usdtCierre(c, p) {
+    if (!p || c.entrada == null || c.stop == null || !(c.tps && c.tps.length)) return null;
+    var lado = c.lado === "LARGO" ? 1 : -1, liq = liqDe(c.entrada, lado, p);
+    var peligro = lado === 1 ? liq >= c.stop : liq <= c.stop;          // la liquidación estaba antes que el stop inicial
+    var tr = tramosCierre(c);
+    if (!tr) return null;
+    var liquidado = false, mapa = mapaOps()[c.id];
+    if (peligro) {
+      if (mapa) {                                                       // se revisa en las velas si el precio llegó a la liquidación
+        var v = (datos.graficos[mapa.sym] || {}).velas || [], o = mapa.op, fin = o.t_cierra != null ? o.t_cierra : Infinity;
+        for (var i = 0; i < v.length && !liquidado; i++) {
+          if (v[i][0] >= Math.floor(o.t_abre / HORA) * HORA && v[i][0] <= fin) liquidado = lado === -1 ? v[i][2] >= liq : v[i][3] <= liq;
+        }
+      } else {
+        liquidado = c.motivo === "stop";                                // sin velas: si cerró por stop, pasó por la liquidación
+      }
+    }
+    return { pnl: liquidado ? -p.monto : pnlTramos(c.entrada, lado, tr, p).pnl, liquidado: liquidado, peligro: peligro };
+  }
+
+  function pintarCierres() {
+    var cont = $("cierres"), lista = datos.cierres_recientes || [];
+    if (!lista.length) {
+      cont.innerHTML = '<div class="vacio">Todavía no hay señales cerradas.</div>';
+      $("nota-usdt").textContent = "";
+      return;
+    }
+    var p = parametros(), total = 0, conDato = 0, mapa = mapaOps();
+    var filas = lista.map(function (c) {
+      var u = usdtCierre(c, p), celda = "-", clase = "";
+      if (u) {
+        total += u.pnl; conDato++;
+        celda = "<b>" + esc(usdt(u.pnl)) + "</b>" +
+                (u.liquidado ? '<small class="sub">liquidado</small>' : (u.peligro ? '<small class="sub">liquidación antes del stop</small>' : ""));
+        clase = " " + claseR(u.pnl);
+      }
+      var n = c.n_tps, objetivos = n ? (c.tps_alcanzados || 0) + " de " + n : "-";
+      return '<tr class="fila-op' + (u && u.peligro ? " fila-liq" : "") + '"' + (mapa[c.id] ? ' data-op="' + esc(c.id) + '"' : "") + ">" +
+        "<td>" + (c.abierta_utc ? esc(fecha(deTextoUtc(c.abierta_utc))) : "-") + "</td>" +
+        "<td>" + esc(fecha(deTextoUtc(c.fecha_utc))) + "</td>" +
+        "<td><b>" + esc(String(c.moneda).replace(/USDT$/, "")) + "</b></td>" +
+        "<td>" + (c.lado === "LARGO" ? "▲" : "▼") + ' <span class="txt-lado">' + (c.lado === "LARGO" ? "Largo" : "Corto") + "</span></td>" +
+        "<td>" + esc(textoMotivo(c)) + "</td><td>" + esc(objetivos) + "</td>" +
+        '<td class="der ' + claseR(c.R) + '"><b>' + rTexto(c.R) + "</b></td>" +
+        '<td class="der' + clase + '">' + celda + "</td></tr>";
+    }).join("");
+    cont.innerHTML = '<div class="tabla-caja"><table><thead><tr><th>Apertura</th><th>Cierre</th><th>Moneda</th><th>Lado</th><th>Motivo</th><th>Objetivos</th>' +
+      '<th class="der">Resultado</th><th class="der">En USDT</th></tr></thead><tbody>' + filas + "</tbody></table></div>";
+    $("nota-usdt").textContent = p && conDato
+      ? "Con tu simulador (" + din(p.monto) + " USDT, " + String(p.lev).replace(".", ",") + "x, comisión " + String(p.com).replace(".", ",") + " %), estas " + conDato +
+        " operaciones habrían dado " + usdt(total) + ". Es hipotético: sin funding ni deslizamiento. Las filas en rojo son operaciones donde, con ese apalancamiento, la liquidación quedaba antes que el stop. Toca una fila para verla en el gráfico."
+      : "Escribe un monto, un apalancamiento y una comisión válidos en el simulador para ver el resultado de cada operación en USDT.";
+    aplicarSel();
+  }
+
+  // ------------------------- gráfico por moneda: entradas, objetivos y salidas de operaciones pasadas -------------------------
+  var monedaSel = null;      // moneda que se está mostrando
+  var fijada = null;         // operación elegida con un clic o un toque
+  var pasando = null;        // operación bajo el mouse
+
+  function mapaOps() {
+    var m = {}, g = (datos && datos.graficos) || {};
+    Object.keys(g).forEach(function (sym) { (g[sym].operaciones || []).forEach(function (o) { m[o.id] = { sym: sym, op: o }; }); });
+    return m;
+  }
+  function cierrePorId(id) {
+    var l = (datos && datos.cierres_recientes) || [];
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    return null;
+  }
+
+  function graficoMoneda() {
+    var caja = $("g-moneda"), tabs = $("g-tabs"), g = (datos && datos.graficos) || {}, syms = Object.keys(g);
+    if (!syms.length) {
+      tabs.innerHTML = "";
+      caja.innerHTML = '<p class="sin-grafico">Todavía no hay operaciones recientes para dibujar. Aquí aparecerán las de los últimos 20 días, con sus entradas, objetivos y salidas.</p>';
+      $("g-info").textContent = ""; $("g-leyenda").style.display = "none";
+      return;
+    }
+    $("g-leyenda").style.display = "";
+    if (!monedaSel || !g[monedaSel]) {
+      monedaSel = syms[0];
+      for (var q = 0; q < syms.length; q++) {
+        if ((g[syms[q]].operaciones || []).some(function (o) { return o.estado === "abierta"; })) { monedaSel = syms[q]; break; }
+      }
+    }
+    tabs.innerHTML = syms.map(function (s) {
+      return '<button type="button" data-sym="' + esc(s) + '" aria-pressed="' + (s === monedaSel ? "true" : "false") + '">' + esc(s.replace(/USDT$/, "")) + "</button>";
+    }).join("");
+
+    var d = g[monedaSel], v = d.velas || [], ops = d.operaciones || [];
+    if (v.length < 2) { caja.innerHTML = '<p class="sin-grafico">Gráfico no disponible en esta revisión.</p>'; return; }
+    var W = Math.max(280, Math.floor(caja.clientWidth || 700)), H = W < 520 ? 280 : 340;
+    var ml = 14, mr = W < 520 ? 50 : 62, mt = 12, mb = 24, pw = W - ml - mr, ph = H - mt - mb;
+    var t0 = v[0][0], tFin = v[v.length - 1][0] + HORA;
+    var lo = Infinity, hi = -Infinity;
+    v.forEach(function (c) { lo = Math.min(lo, c[3]); hi = Math.max(hi, c[2]); });
+    ops.forEach(function (o) {
+      [o.entrada, o.precio_cierre].forEach(function (x) { if (x != null) { lo = Math.min(lo, x); hi = Math.max(hi, x); } });
+    });
+    var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+    function yv(x) { return mt + (hi - x) / (hi - lo) * ph; }
+    function xv(t) { return ml + (t - t0) / (tFin - t0) * pw; }
+    var paso = pw * HORA / (tFin - t0), ancho = Math.max(1, paso * 0.7);
+
+    var o = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Gráfico de velas de 1 hora de ' +
+            esc(monedaSel.replace(/USDT$/, "")) + ' con las operaciones marcadas">';
+    o += '<defs><clipPath id="clip-g"><rect x="' + ml + '" y="' + mt + '" width="' + pw + '" height="' + ph + '"/></clipPath></defs>';
+
+    // días en el eje y precios a la derecha
+    var dias = [], dd = new Date(t0); dd.setHours(24, 0, 0, 0);
+    while (dd.getTime() < tFin) { dias.push(dd.getTime()); dd = new Date(dd.getTime()); dd.setDate(dd.getDate() + 1); }
+    var salto = Math.ceil(dias.length / (W < 520 ? 4 : 10)) || 1;
+    dias.forEach(function (t, k) {
+      if (k % salto) return;
+      var x = xv(t);
+      o += '<line x1="' + x + '" y1="' + mt + '" x2="' + x + '" y2="' + (mt + ph) + '" stroke="var(--linea)" stroke-width="1"/>';
+      o += '<text class="g-txt" x="' + x + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(new Date(t).toLocaleDateString("es", { day: "numeric", month: "short" })) + "</text>";
+    });
+    for (var k = 0; k <= 4; k++) {
+      var pr = lo + (hi - lo) * k / 4;
+      o += '<text class="g-txt" x="' + (ml + pw + 5) + '" y="' + (yv(pr) + 4) + '">' + esc(precio(pr)) + "</text>";
+    }
+
+    // velas
+    o += '<g clip-path="url(#clip-g)">';
+    v.forEach(function (c) {
+      var x = xv(c[0]) + paso / 2, col = c[4] >= c[1] ? "var(--gana)" : "var(--pierde)", yA = yv(c[1]), yC = yv(c[4]);
+      o += '<line x1="' + x + '" y1="' + yv(c[2]) + '" x2="' + x + '" y2="' + yv(c[3]) + '" stroke="' + col + '" stroke-width="1" opacity="0.8"/>';
+      o += '<rect x="' + (x - ancho / 2) + '" y="' + Math.min(yA, yC) + '" width="' + ancho + '" height="' + Math.max(1, Math.abs(yA - yC)) + '" fill="' + col + '" opacity="0.8"/>';
+    });
+    o += "</g>";
+
+    // operaciones: cada una es un grupo que se ilumina al elegirla (entrada ▲▼, objetivos ●, salida ■ y la línea que las une)
+    ops.forEach(function (op) {
+      var id = esc(op.id), largo = op.lado === "LARGO";
+      var xE = xv(op.t_abre), yE = yv(op.entrada);
+      var abierta = op.estado === "abierta";
+      var xF = abierta ? xv(tFin - HORA / 2) : xv(op.t_cierra != null ? op.t_cierra : tFin), yF = abierta ? yv(v[v.length - 1][4]) : (op.precio_cierre != null ? yv(op.precio_cierre) : yE);
+      var col = abierta ? "var(--suave)" : (op.R > 0 ? "var(--gana)" : (op.R < 0 ? "var(--pierde)" : "var(--suave)"));
+      o += '<g class="op" data-op="' + id + '">';
+      // niveles de esta operación (solo se ven al elegirla)
+      o += '<g class="niveles" clip-path="url(#clip-g)">';
+      var tp1 = (op.eventos || []).length ? op.eventos[0].t : null;
+      o += '<line x1="' + xE + '" y1="' + yE + '" x2="' + xF + '" y2="' + yE + '" stroke="var(--suave)" stroke-width="1"/>';
+      if (tp1 !== null && (op.tps_tocados || 0) >= 1) {      // el stop pasó a la entrada al llegar al TP1
+        o += '<line x1="' + xE + '" y1="' + yv(op.stop) + '" x2="' + xv(tp1) + '" y2="' + yv(op.stop) + '" stroke="var(--pierde)" stroke-width="1.3" stroke-dasharray="5 4"/>';
+        o += '<line x1="' + xv(tp1) + '" y1="' + yE + '" x2="' + xF + '" y2="' + yE + '" stroke="var(--pierde)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+      } else {
+        o += '<line x1="' + xE + '" y1="' + yv(op.stop) + '" x2="' + xF + '" y2="' + yv(op.stop) + '" stroke="var(--pierde)" stroke-width="1.3" stroke-dasharray="5 4"/>';
+      }
+      (op.tps || []).forEach(function (tp, j) {
+        o += '<line x1="' + xE + '" y1="' + yv(tp) + '" x2="' + xF + '" y2="' + yv(tp) + '" stroke="var(--gana)" stroke-width="1.2" stroke-dasharray="5 4"/>';
+        o += '<text class="g-txt" x="' + (xE + 3) + '" y="' + (yv(tp) - 3) + '" style="fill:var(--gana)">TP' + (j + 1) + "</text>";
+      });
+      o += "</g>";
+      // línea que une la entrada con la salida (más ancha y transparente para poder tocarla)
+      o += '<line class="uni" x1="' + xE + '" y1="' + yE + '" x2="' + xF + '" y2="' + yF + '" stroke="' + col + '" stroke-width="1.4" stroke-dasharray="3 3"/>';
+      o += '<line x1="' + xE + '" y1="' + yE + '" x2="' + xF + '" y2="' + yF + '" stroke="transparent" stroke-width="12"/>';
+      // objetivos alcanzados
+      (op.eventos || []).forEach(function (e) {
+        var x = xv(e.t), y = yv(e.precio);
+        o += '<circle class="halo" cx="' + x + '" cy="' + y + '" r="10" fill="none" stroke="var(--aviso)" stroke-width="3"/>';
+        o += '<circle cx="' + x + '" cy="' + y + '" r="4.5" fill="var(--gana)" stroke="var(--papel)" stroke-width="1.5"/>';
+        o += '<circle cx="' + x + '" cy="' + y + '" r="11" fill="transparent"/>';
+      });
+      // salida
+      if (!abierta && op.t_cierra != null && op.precio_cierre != null) {
+        o += '<circle class="halo" cx="' + xF + '" cy="' + yF + '" r="11" fill="none" stroke="var(--aviso)" stroke-width="3"/>';
+        o += '<rect x="' + (xF - 4.5) + '" y="' + (yF - 4.5) + '" width="9" height="9" fill="' + col + '" stroke="var(--papel)" stroke-width="1.5"/>';
+        o += '<circle cx="' + xF + '" cy="' + yF + '" r="11" fill="transparent"/>';
+      }
+      // entrada (triángulo hacia arriba = largo, hacia abajo = corto)
+      var tri = largo ? (xE - 6) + "," + (yE + 5) + " " + (xE + 6) + "," + (yE + 5) + " " + xE + "," + (yE - 7)
+                      : (xE - 6) + "," + (yE - 5) + " " + (xE + 6) + "," + (yE - 5) + " " + xE + "," + (yE + 7);
+      o += '<circle class="halo" cx="' + xE + '" cy="' + yE + '" r="12" fill="none" stroke="var(--aviso)" stroke-width="3"/>';
+      o += '<polygon points="' + tri + '" fill="var(--tinta)" stroke="var(--papel)" stroke-width="1.5"/>';
+      o += '<circle cx="' + xE + '" cy="' + yE + '" r="12" fill="transparent"/>';
+      o += "</g>";
+    });
+    caja.innerHTML = o + "</svg>";
+    aplicarSel();
+  }
+
+  // Ilumina la operación elegida (la del mouse o la fijada con un toque) y atenúa las demás
+  function aplicarSel() {
+    var id = pasando || fijada, caja = $("g-moneda");
+    var svg = caja ? caja.querySelector("svg") : null;
+    if (svg) {
+      svg.setAttribute("class", id ? "hay-sel" : "");
+      var gs = svg.querySelectorAll("g.op");
+      for (var i = 0; i < gs.length; i++) gs[i].setAttribute("class", "op" + (gs[i].getAttribute("data-op") === id ? " sel" : ""));
+    }
+    var filas = document.querySelectorAll("#cierres tr[data-op]");
+    for (var j = 0; j < filas.length; j++) {
+      var f = filas[j], liq = f.className.indexOf("fila-liq") >= 0;
+      f.className = "fila-op" + (liq ? " fila-liq" : "") + (f.getAttribute("data-op") === id ? " fila-sel" : "");
+    }
+    var info = $("g-info");
+    if (info) info.textContent = id ? textoOp(id) : "Pasa el mouse o toca una entrada (▲ ▼), un objetivo (●) o una salida (■) para iluminar su pareja. Toca una fila de la tabla para verla aquí.";
+  }
+
+  function textoOp(id) {
+    var m = mapaOps()[id];
+    if (!m) return "";
+    var o = m.op, c = cierrePorId(id), p = parametros();
+    var t = m.sym.replace(/USDT$/, "") + " " + (o.lado === "LARGO" ? "largo" : "corto") + ": entrada " + precio(o.entrada) + " el " + fecha(new Date(o.t_abre));
+    if (o.estado === "abierta") {
+      t += ". Sigue abierta (" + rTexto(o.R) + " ahora)";
+    } else {
+      t += ", salida " + (o.t_cierra != null ? "el " + fecha(new Date(o.t_cierra)) : "") + " a " + precio(o.precio_cierre) + " (" + (c ? textoMotivo(c) : (MOTIVO[o.motivo] || o.motivo)) + ", " + rTexto(o.R) + ")";
+    }
+    if ((o.eventos || []).length) {
+      t += ". Objetivos: " + o.eventos.map(function (e) { return "TP" + e.n + " el " + fecha(new Date(e.t)); }).join(", ");
+    }
+    var u = c ? usdtCierre(c, p) : null;
+    if (u) t += ". Con tu simulador: " + usdt(u.pnl) + (u.liquidado ? " (te habrían liquidado)" : "");
+    return t + ".";
+  }
+
+  // ------------------------- carga de datos -------------------------
+  function pintarTodo() {
+    pintarBtc();
+    pintarTiempos();
+    pintarActivas();
+    pintarResumenActivas();
+    pintarResumen();
+    graficoMoneda();
+    pintarCierres();
+    if (window.PanelGrafico) { window.PanelGrafico.actualizar(datos); }   // grafico interactivo (si falla, el panel sigue igual)
+    $("aviso-legal").textContent = datos.aviso || "";
+    if (datos.nombre_bot) { $("nombre-bot").textContent = datos.nombre_bot; document.title = datos.nombre_bot + " · Panel del bot"; }
+    var modoTxt = "modo por niveles: stop y objetivos en soportes y resistencias";
+    $("version").innerHTML = datos.version_bot ? "<b>Versión " + esc(datos.version_bot) + "</b>" + esc(modoTxt) : "";
+    if (EJEMPLO) {
+      var bn = $("banner");
+      bn.textContent = "Estás viendo DATOS DE EJEMPLO inventados. No son señales reales. Quita #ejemplo de la dirección para ver tus datos.";
+      bn.className = "banner visible";
+    }
+  }
+
+  function error() {
+    if (datos) return;                       // si ya habia datos, se siguen mostrando
+    var b = $("banner");
+    b.textContent = "No se encontró " + (EJEMPLO ? "datos_ejemplo.js" : "datos_panel.js") + " junto a esta página. Deja que el bot haga una revisión (por ejemplo, python bot_btc.py --una-vez) para crearlo.";
+    b.className = "banner visible";
+    $("regimen").innerHTML = "<small>Dirección de BTC</small>Sin datos";
+  }
+
+  function cargar() {
+    var viejo = document.getElementById("script-datos");
+    if (viejo) viejo.remove();
+    var s = document.createElement("script");
+    s.id = "script-datos";
+    s.src = (EJEMPLO ? "datos_ejemplo.js" : "datos_panel.js") + "?t=" + Date.now();   // el ?t= evita que el navegador use una copia vieja
+    s.onload = function () {
+      if (window.DATOS_PANEL) { datos = window.DATOS_PANEL; pintarTodo(); } else { error(); }
+    };
+    s.onerror = error;
+    document.head.appendChild(s);
+  }
+
+  cargarSim();
+  $("sim-monto").value = sim.monto;
+  $("sim-lev").value = sim.lev;
+  $("sim-com").value = sim.com;
+  ["monto", "lev", "com"].forEach(function (k) {
+    $("sim-" + k).addEventListener("input", function (e) {
+      sim[k] = e.target.value;
+      guardarSim();
+      actualizarSim();
+    });
+  });
+
+  function elegirModo(completo) {
+    modoCompleto = completo;
+    $("btn-completo").setAttribute("aria-pressed", completo ? "true" : "false");
+    $("btn-transcurrido").setAttribute("aria-pressed", completo ? "false" : "true");
+    dibujarGraficos();
+  }
+  $("btn-completo").addEventListener("click", function () { elegirModo(true); });
+  $("btn-transcurrido").addEventListener("click", function () { elegirModo(false); });
+  var temporizador = null;
+  window.addEventListener("resize", function () {          // al girar el celular o cambiar el tamaño, se redibujan
+    clearTimeout(temporizador);
+    temporizador = setTimeout(function () { dibujarGraficos(); graficoMoneda(); }, 200);
+  });
+
+  function opDe(e) {
+    var t = e.target && e.target.closest ? e.target.closest("[data-op]") : null;
+    return t && t.tagName.toLowerCase() !== "tr" ? t.getAttribute("data-op") : null;
+  }
+  $("g-moneda").addEventListener("mouseover", function (e) { var id = opDe(e); if (id !== pasando) { pasando = id; aplicarSel(); } });
+  $("g-moneda").addEventListener("mouseleave", function () { if (pasando !== null) { pasando = null; aplicarSel(); } });
+  $("g-moneda").addEventListener("click", function (e) {      // un toque (o clic) fija la operación; otro toque en el mismo sitio la suelta
+    var id = opDe(e);
+    fijada = id && id !== fijada ? id : null;
+    pasando = null;
+    aplicarSel();
+  });
+  $("g-tabs").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button[data-sym]") : null;
+    if (!b) return;
+    monedaSel = b.getAttribute("data-sym"); fijada = null; pasando = null;
+    graficoMoneda();
+  });
+  $("cierres").addEventListener("click", function (e) {       // tocar una fila del historial la muestra en el gráfico
+    var fila = e.target.closest ? e.target.closest("tr[data-op]") : null;
+    if (!fila) return;
+    var id = fila.getAttribute("data-op"), m = mapaOps()[id];
+    if (!m) return;
+    fijada = id === fijada ? null : id; pasando = null;
+    if (fijada) { monedaSel = m.sym; graficoMoneda(); $("g-moneda").scrollIntoView({ behavior: "smooth", block: "center" }); } else { aplicarSel(); }
+  });
+
+  cargar();
+  // ---------- pestañas ----------
+  var PEST = ["principal", "senales", "grafico", "manual"];
+  function irA(id) {
+    PEST.forEach(function (p) {
+      var on = p === id;
+      $("tab-" + p).hidden = !on;
+      var b = $("pt-" + p);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (id === "senales" && datos) { dibujarGraficos(); }                 // los gráficos de pestañas ocultas no saben su ancho: se redibujan al mostrarlas
+    if (id === "grafico") {
+      if (datos) { graficoMoneda(); }
+      if (window.PanelGrafico) { window.PanelGrafico.alMostrar(); }
+    }
+    document.documentElement.scrollTop = 0;
+  }
+  PEST.forEach(function (p, k) {
+    var b = $("pt-" + p);
+    b.addEventListener("click", function () { irA(p); });
+    b.addEventListener("keydown", function (e) {
+      var n = e.key === "ArrowRight" ? k + 1 : e.key === "ArrowLeft" ? k - 1 : e.key === "Home" ? 0 : e.key === "End" ? PEST.length - 1 : null;
+      if (n == null) { return; }
+      e.preventDefault();
+      n = (n + PEST.length) % PEST.length;
+      irA(PEST[n]);
+      $("pt-" + PEST[n]).focus();
+    });
+  });
+  $("ir-senales").addEventListener("click", function () { irA("senales"); });
+  function todas(abrir) {
+    Array.prototype.forEach.call(document.querySelectorAll("details.senal"), function (d) { d.open = abrir; });
+  }
+  $("btn-abrir-todas").addEventListener("click", function () { todas(true); });
+  $("btn-cerrar-todas").addEventListener("click", function () { todas(false); });
+
+  // ---------- tema claro / oscuro (se recuerda en este navegador) ----------
+  (function () {
+    var raiz = document.documentElement;
+    try { var t = localStorage.getItem("panel_tema"); if (t === "claro" || t === "oscuro") { raiz.setAttribute("data-tema", t); } } catch (e) { /* sin memoria */ }
+    $("btn-tema").addEventListener("click", function () {
+      var actual = raiz.getAttribute("data-tema") ||
+        (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro");
+      var nuevo = actual === "oscuro" ? "claro" : "oscuro";
+      raiz.setAttribute("data-tema", nuevo);
+      try { localStorage.setItem("panel_tema", nuevo); } catch (e) { /* no pasa nada */ }
+      if (window.PanelGrafico) { window.PanelGrafico.tema(); }
+    });
+  })();
+
+  setInterval(cargar, REFRESCO_MS);
+  setInterval(function () { if (datos) { pintarTiempos(); } }, 60 * 1000);   // mantiene al dia los "hace X min"
+})();
+</script>
+</body>
+</html>
